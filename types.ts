@@ -30,6 +30,7 @@ export interface ThumbnailVariation {
   label: string;
   concept: string;
   imageData?: string;
+  error?: string;
 }
 
 export interface BattleResult {
@@ -48,6 +49,31 @@ export interface AnalysisResult {
   viral_clips: ViralSegment[];
   emotional_arc: EmotionalArcPoint[];
   creator_dna: CreatorDNA;
+}
+
+export interface ViralHit {
+  title: string;
+  creator: string;
+  viralScore: number;
+  views: string;
+  engagementRate: string;
+  platform: string;
+  peakMoment: string;
+  insight: string;
+  category: string;
+}
+
+export interface GlobalStats {
+  totalVideosAnalyzed: number;
+  totalViralMomentsFound: number;
+  averageViralScore: number;
+  topPerformingCategory: string;
+  totalPlatformsOptimized: number;
+}
+
+export interface ShowcaseData {
+  globalStats: GlobalStats;
+  viralHits: ViralHit[];
 }
 
 export interface VideoFile {

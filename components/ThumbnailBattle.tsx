@@ -62,8 +62,15 @@ const ThumbnailBattle: React.FC<ThumbnailBattleProps> = ({ segment, stylePrefs, 
                </p>
             </div>
           ) : error ? (
-            <div className="p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-[10px] font-bold text-center">
-              {error}
+            <div className="p-6 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-xs font-bold text-center space-y-4">
+              <p>{error}</p>
+              <button
+                type="button"
+                onClick={startBattle}
+                className="px-5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 text-red-200 text-[10px] font-black uppercase tracking-widest transition-all"
+              >
+                Retry Battle
+              </button>
             </div>
           ) : battleResult && (
             <div className="space-y-10">
@@ -81,8 +88,12 @@ const ThumbnailBattle: React.FC<ThumbnailBattleProps> = ({ segment, stylePrefs, 
                           : 'border-red-500/30 opacity-80'
                         }`}
                       >
-                        <div className="aspect-video bg-slate-900">
-                          <img src={v.imageData} alt={v.label} className="w-full h-full object-cover" />
+                        <div className="aspect-video bg-slate-900 flex items-center justify-center">
+                          {v.imageData ? (
+                            <img src={v.imageData} alt={v.label} className="w-full h-full object-cover" />
+                          ) : (
+                            <p className="text-[10px] text-slate-400 px-4 text-center">{v.error || 'Image unavailable'}</p>
+                          )}
                         </div>
                         <div className="absolute top-3 left-3 px-3 py-1.5 bg-blue-500 text-white text-[10px] font-black rounded-full uppercase tracking-widest flex items-center gap-2">
                           <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
@@ -125,8 +136,12 @@ const ThumbnailBattle: React.FC<ThumbnailBattleProps> = ({ segment, stylePrefs, 
                           : 'border-red-500/30 opacity-80'
                         }`}
                       >
-                        <div className="aspect-video bg-slate-900">
-                          <img src={v.imageData} alt={v.label} className="w-full h-full object-cover" />
+                        <div className="aspect-video bg-slate-900 flex items-center justify-center">
+                          {v.imageData ? (
+                            <img src={v.imageData} alt={v.label} className="w-full h-full object-cover" />
+                          ) : (
+                            <p className="text-[10px] text-slate-400 px-4 text-center">{v.error || 'Image unavailable'}</p>
+                          )}
                         </div>
                         <div className="absolute top-3 right-3 px-3 py-1.5 bg-purple-500 text-white text-[10px] font-black rounded-full uppercase tracking-widest flex items-center gap-2">
                           Concept B

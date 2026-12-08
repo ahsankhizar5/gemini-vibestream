@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Youtube, Instagram, Video, Copy, Check } from 'lucide-react';
 import { ViralSegment } from '../types';
+import { computeClipDuration } from '../services/videoService';
 
 interface PlatformDNAProps {
   segment: ViralSegment;
@@ -21,6 +22,14 @@ const PlatformDNA: React.FC<PlatformDNAProps> = ({ segment }) => {
 
   // Generate platform-specific captions based on segment data
   const generateCaptions = (): CaptionVariation[] => {
+    let durationLabel = 'short';
+    try {
+      const durationSec = Math.round(computeClipDuration(segment.start_time, segment.end_time));
+      durationLabel = `${durationSec}s`;
+    } catch {
+      durationLabel = 'short';
+    }
+
     return [
       {
         platform: 'TikTok',
@@ -38,7 +47,7 @@ const PlatformDNA: React.FC<PlatformDNAProps> = ({ segment }) => {
       },
       {
         platform: 'Instagram',
-        caption: `✨ ${segment.title} ✨\n\n${segment.reason.substring(0, 100)}...\n\n🎬 This ${Number(segment.end_time.split(':')[1]) - Number(segment.start_time.split(':')[1])}s clip scored ${segment.virality_score}/10 on our viral meter!\n\n💎 What makes it work:\n→ Authentic emotion\n→ Perfect timing\n→ Relatable content\n\nDouble tap if you felt this! 💜\nTag someone who needs to see this 👇`,
+        caption: `✨ ${segment.title} ✨\n\n${segment.reason.substring(0, 100)}...\n\n🎬 This ${durationLabel} clip scored ${segment.virality_score}/10 on our viral meter!\n\n💎 What makes it work:\n→ Authentic emotion\n→ Perfect timing\n→ Relatable content\n\nDouble tap if you felt this! 💜\nTag someone who needs to see this 👇`,
         hashtags: ['#ViralContent', '#ContentCreator', '#Reels', '#CreatorTips', '#EngagementBoost'],
         hook: '🎯 Viral moment alert!',
         cta: 'Save this for later! 🔖'
@@ -49,10 +58,14 @@ const PlatformDNA: React.FC<PlatformDNAProps> = ({ segment }) => {
   const captions = generateCaptions();
   const activeCaption = captions.find(c => c.platform === activeTab)!;
 
-  const copyToClipboard = (text: string, type: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(type);
-    setTimeout(() => setCopied(null), 2000);
+  const copyToClipboard = async (text: string, type: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(type);
+      setTimeout(() => setCopied(null), 2000);
+    } catch {
+      setCopied(null);
+    }
   };
 
   const platformIcons = {

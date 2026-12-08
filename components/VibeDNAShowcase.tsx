@@ -1,32 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { TrendingUp, Sparkles, Video, Users, Award, ArrowLeft, Play, Eye, Heart, Share2, Zap } from 'lucide-react';
+import { TrendingUp, Sparkles, Video, Users, Award, ArrowLeft, Play, Eye, Heart, Share2, Zap, RotateCcw } from 'lucide-react';
 import { GlassCard } from './GlassCard';
 import { LoadingSpinner } from './LoadingSpinner';
-import { GoogleGenAI, Type } from "@google/genai";
+import { ViralHit, GlobalStats } from '../types';
+import { fetchShowcaseData, classifyGeminiError } from '../services/geminiService';
 
 interface ShowcaseProps {
   onBack: () => void;
-}
-
-interface ViralHit {
-  title: string;
-  creator: string;
-  viralScore: number;
-  views: string;
-  engagementRate: string;
-  platform: string;
-  peakMoment: string;
-  insight: string;
-  category: string;
-}
-
-interface GlobalStats {
-  totalVideosAnalyzed: number;
-  totalViralMomentsFound: number;
-  averageViralScore: number;
-  topPerformingCategory: string;
-  totalPlatformsOptimized: number;
 }
 
 export const VibeDNAShowcase: React.FC<ShowcaseProps> = ({ onBack }) => {
@@ -34,126 +15,40 @@ export const VibeDNAShowcase: React.FC<ShowcaseProps> = ({ onBack }) => {
   const [viralHits, setViralHits] = useState<ViralHit[]>([]);
   const [globalStats, setGlobalStats] = useState<GlobalStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
 
-  useEffect(() => {
-    generateShowcaseData();
+  const handleRetry = useCallback(() => {
+    setReloadToken((prev) => prev + 1);
   }, []);
 
-  const generateShowcaseData = async () => {
-    try {
-      setLoading(true);
-      const apiKey = (process.env as any).GEMINI_API_KEY || (process.env as any).API_KEY;
-      
-      if (!apiKey) {
-        throw new Error('API key not configured');
-      }
+  useEffect(() => {
+    let isMounted = true;
 
-      const ai = new GoogleGenAI({ apiKey });
-      
-      const response = await ai.models.generateContent({
-        model: 'gemini-3-flash-preview',
-        contents: [{
-          parts: [{
-            text: `You are a viral content analytics system. Generate realistic showcase data for a "Vibe DNA" page that demonstrates the AI's viral detection capabilities.
-
-Create:
-1. globalStats: 
-   - totalVideosAnalyzed (realistic number 50000-100000)
-   - totalViralMomentsFound (20000-40000)
-   - averageViralScore (7.5-8.5)
-   - topPerformingCategory (e.g., "Tech Reviews", "Comedy Sketches", "Educational")
-   - totalPlatformsOptimized (always 3)
-
-2. viralHits: Array of 6 diverse viral video examples with:
-   - title: catchy video title
-   - creator: creator name
-   - viralScore: 7.5-9.8
-   - views: "1.2M", "850K", "3.4M" format
-   - engagementRate: "12.5%", "18.3%" format
-   - platform: "TikTok" or "YouTube" or "Instagram"
-   - peakMoment: timestamp like "0:23-0:31"
-   - insight: one-sentence viral insight
-   - category: "Entertainment", "Education", "Lifestyle", "Tech", "Business", "Gaming"
-
-Return valid JSON matching this structure.`
-          }]
-        }],
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              globalStats: {
-                type: Type.OBJECT,
-                properties: {
-                  totalVideosAnalyzed: { type: Type.NUMBER },
-                  totalViralMomentsFound: { type: Type.NUMBER },
-                  averageViralScore: { type: Type.NUMBER },
-                  topPerformingCategory: { type: Type.STRING },
-                  totalPlatformsOptimized: { type: Type.NUMBER }
-                },
-                required: ["totalVideosAnalyzed", "totalViralMomentsFound", "averageViralScore", "topPerformingCategory", "totalPlatformsOptimized"]
-              },
-              viralHits: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    title: { type: Type.STRING },
-                    creator: { type: Type.STRING },
-                    viralScore: { type: Type.NUMBER },
-                    views: { type: Type.STRING },
-                    engagementRate: { type: Type.STRING },
-                    platform: { type: Type.STRING },
-                    peakMoment: { type: Type.STRING },
-                    insight: { type: Type.STRING },
-                    category: { type: Type.STRING }
-                  },
-                  required: ["title", "creator", "viralScore", "views", "engagementRate", "platform", "peakMoment", "insight", "category"]
-                }
-              }
-            },
-            required: ["globalStats", "viralHits"]
-          }
+    const loadShowcase = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await fetchShowcaseData();
+        if (!isMounted) return;
+        setGlobalStats(data.globalStats);
+        setViralHits(data.viralHits);
+      } catch (err: unknown) {
+        console.error('Showcase generation error:', err);
+        if (isMounted) {
+          setError(classifyGeminiError(err, 'Failed to load showcase data'));
         }
-      });
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
 
-      const data = JSON.parse(response.text);
-      
-      // Validate response structure
-      if (!data.globalStats || !data.viralHits) {
-        throw new Error('Invalid response structure from API');
-      }
-      
-      if (!Array.isArray(data.viralHits) || data.viralHits.length === 0) {
-        throw new Error('No viral hits data received');
-      }
-      
-      setGlobalStats(data.globalStats);
-      setViralHits(data.viralHits);
-    } catch (err: any) {
-      console.error('Showcase generation error:', err);
-      
-      // Provide user-friendly error messages
-      let errorMessage = 'Failed to load showcase data. ';
-      
-      if (err.message?.includes('API key')) {
-        errorMessage += 'Please check your API key configuration.';
-      } else if (err.message?.includes('quota') || err.message?.includes('limit')) {
-        errorMessage += 'API usage limit reached. Please try again later.';
-      } else if (err.message?.includes('Invalid response')) {
-        errorMessage += 'Received invalid data from API. Please try again.';
-      } else if (err.message?.includes('network') || err.message?.includes('fetch')) {
-        errorMessage += 'Network error. Please check your connection.';
-      } else {
-        errorMessage += err.message || 'An unexpected error occurred.';
-      }
-      
-      setError(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+    loadShowcase();
+    return () => {
+      isMounted = false;
+    };
+  }, [reloadToken]);
 
   const getPlatformColor = (platform: string) => {
     switch (platform.toLowerCase()) {
@@ -200,10 +95,16 @@ Return valid JSON matching this structure.`
             </div>
             <h2 className="text-3xl font-black text-white mb-4">Showcase Unavailable</h2>
             <p className="text-slate-400 mb-8">{error}</p>
-            <button onClick={onBack} className="btn-primary px-8 py-4">
-              <ArrowLeft className="w-5 h-5 inline-block mr-2" />
-              Back to Home
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <button type="button" onClick={handleRetry} className="btn-primary px-8 py-4 inline-flex items-center gap-2">
+                <RotateCcw className="w-5 h-5" />
+                Retry
+              </button>
+              <button type="button" onClick={onBack} className="btn-ghost px-8 py-4 inline-flex items-center gap-2 text-white">
+                <ArrowLeft className="w-5 h-5" />
+                Back to Home
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Upload, Download, Video, Zap, TrendingUp, Eye, Home, Activity } from 'lucide-react';
+import { Sparkles, Upload, Download, Video, Zap, TrendingUp, Eye, Home, Activity, RotateCcw } from 'lucide-react';
 import VideoUploader from './components/VideoUploader';
 import ResultCard from './components/ResultCard';
 import SkeletonCard from './components/SkeletonCard';
@@ -12,7 +12,7 @@ import { LandingPage } from './components/LandingPage';
 import { LoadingSpinner } from './components/LoadingSpinner';
 import { VibeDNAShowcase } from './components/VibeDNAShowcase';
 import { VideoFile, AnalysisResult, AspectRatio, EngagementPoint } from './types';
-import { analyzeVideo } from './services/geminiService';
+import { analyzeVideo, hasValidGeminiApiKey, classifyGeminiError } from './services/geminiService';
 
 const App: React.FC = () => {
   const [viewMode, setViewMode] = useState<'LANDING' | 'APP' | 'VIBE_DNA'>('LANDING');
@@ -37,35 +37,41 @@ const App: React.FC = () => {
     }
   }, [error]);
 
+  const handleVideoSelect = (video: VideoFile | null) => {
+    setSelectedVideo((prev) => {
+      if (prev?.previewUrl && prev.previewUrl !== video?.previewUrl) {
+        URL.revokeObjectURL(prev.previewUrl);
+      }
+      return video;
+    });
+  };
+
+  const handleResetAnalysis = () => {
+    setResults(null);
+    setError(null);
+    setShowErrorToast(false);
+    handleVideoSelect(null);
+    window.scrollTo(0, 0);
+  };
+
   const handleAnalyze = async () => {
     if (!selectedVideo) return;
-    
-    // Validate API key
-    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === 'your_api_key_here' || apiKey === 'PLACEHOLDER_API_KEY') {
-      setError('⚠️ API Key Missing: Please configure your GEMINI_API_KEY in .env.local');
+
+    // Validate API key across both VITE_GEMINI_API_KEY and GEMINI_API_KEY
+    if (!hasValidGeminiApiKey()) {
+      setError('API Key Missing: Please configure GEMINI_API_KEY or VITE_GEMINI_API_KEY in .env.local.');
       return;
     }
-    
+
     setLoading(true);
     setError(null);
     setResults(null);
     try {
-      const response = await analyzeVideo(selectedVideo.base64, selectedVideo.file.type);
+      const mimeType = selectedVideo.file.type || 'video/mp4';
+      const response = await analyzeVideo(selectedVideo.base64, mimeType);
       setResults(response);
-    } catch (err: any) {
-      const errorMsg = err.message || "Analysis interrupted.";
-      
-      // Enhanced error messages
-      if (errorMsg.includes('API key')) {
-        setError('🔑 Invalid API Key: Please check your Gemini API key configuration');
-      } else if (errorMsg.includes('quota') || errorMsg.includes('limit')) {
-        setError('📊 Quota Exceeded: API usage limit reached. Please try again later');
-      } else if (errorMsg.includes('network') || errorMsg.includes('fetch')) {
-        setError('🌐 Network Error: Unable to connect to Gemini API');
-      } else {
-        setError(`❌ Analysis Failed: ${errorMsg}`);
-      }
+    } catch (err: unknown) {
+      setError(classifyGeminiError(err, 'Analysis Failed'));
     } finally {
       setLoading(false);
     }
@@ -205,7 +211,7 @@ const App: React.FC = () => {
 
             <div className="mb-8 lg:mb-10">
               <VideoUploader 
-                onVideoSelect={setSelectedVideo} 
+                onVideoSelect={handleVideoSelect} 
                 selectedVideo={selectedVideo} 
               />
             </div>
@@ -325,8 +331,19 @@ const App: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center space-x-4 lg:space-x-8">
+              <div className="flex flex-wrap items-center gap-3 lg:gap-4">
                   <motion.button
+                    type="button"
+                    onClick={handleResetAnalysis}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="btn-ghost flex items-center space-x-2 lg:space-x-3 text-slate-300 hover:text-white font-black text-[10px] lg:text-[12px] uppercase tracking-wider lg:tracking-[0.3em] px-5 py-4 lg:px-8 lg:py-5 xl:py-7"
+                  >
+                    <RotateCcw className="h-4 w-4 lg:h-5 lg:w-5" />
+                    <span>Analyze New Video</span>
+                  </motion.button>
+                  <motion.button
+                    type="button"
                     onClick={exportToJson}
                     whileHover={{ scale: 1.05, y: -2 }}
                     whileTap={{ scale: 0.95 }}
