@@ -1,6 +1,7 @@
 
 import React, { useMemo } from 'react';
 import { EngagementPoint } from '../types';
+import { computeNormalizedX, clampNumber } from '../services/validation';
 
 interface EngagementGraphProps {
   data: EngagementPoint[];
@@ -21,26 +22,26 @@ const EngagementGraph: React.FC<EngagementGraphProps> = ({ data }) => {
 
   const points = useMemo(() => {
     if (data.length === 0) return "";
-    const xMax = width - padding * 2;
     const yMax = height - padding * 2;
-    
+
     return data.map((d, i) => {
-      const x = padding + (i / (data.length - 1)) * xMax;
-      const y = height - padding - (d.engagement_score * yMax);
+      const x = computeNormalizedX(i, data.length, padding, width);
+      const score = clampNumber(d.engagement_score, 0, 1);
+      const y = height - padding - (score * yMax);
       return `${x},${y}`;
     }).join(" ");
   }, [data]);
 
   const markers = useMemo(() => {
-    const xMax = width - padding * 2;
     const yMax = height - padding * 2;
-    
+
     return data.map((d, i) => {
-      const x = padding + (i / (data.length - 1)) * xMax;
-      const y = height - padding - (d.engagement_score * yMax);
-      
+      const x = computeNormalizedX(i, data.length, padding, width);
+      const score = clampNumber(d.engagement_score, 0, 1);
+      const y = height - padding - (score * yMax);
+
       // Only show markers for high engagement spikes or emotion changes
-      const isSpike = d.engagement_score > 0.8;
+      const isSpike = score > 0.8;
       
       return (
         <g key={i} className="group cursor-help">

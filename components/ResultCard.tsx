@@ -1,8 +1,9 @@
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { ViralSegment, VideoFile, AspectRatio } from '../types';
 import { generateThumbnail } from '../services/geminiService';
 import { trimVideo } from '../services/videoService';
+import { clampNumber } from '../services/validation';
 import ThumbnailBattle from './ThumbnailBattle';
 import PlatformDNA from './PlatformDNA';
 
@@ -25,7 +26,13 @@ const ResultCard: React.FC<ResultCardProps> = ({
   const [isGeneratingThumbnail, setIsGeneratingThumbnail] = useState<boolean>(true);
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [thumbError, setThumbError] = useState<string | null>(null);
+  const [retryToken, setRetryToken] = useState<number>(0);
+
+  const retryThumbnail = useCallback(() => {
+    setRetryToken((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -35,8 +42,9 @@ const ResultCard: React.FC<ResultCardProps> = ({
         setThumbError(null);
         const url = await generateThumbnail(segment.thumbnail_description, stylePrefs, aspectRatio as AspectRatio);
         if (isMounted) setThumbnailUrl(url);
-      } catch (err: any) {
-        if (isMounted) setThumbError(err.message);
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Thumbnail generation failed';
+        if (isMounted) setThumbError(message);
       } finally {
         if (isMounted) setIsGeneratingThumbnail(false);
       }
@@ -44,13 +52,14 @@ const ResultCard: React.FC<ResultCardProps> = ({
 
     loadThumbnail();
     return () => { isMounted = false; };
-  }, [segment.thumbnail_description, stylePrefs, aspectRatio]);
+  }, [segment.thumbnail_description, stylePrefs, aspectRatio, retryToken]);
 
   const handleDownloadClip = async () => {
     if (!originalVideo) return;
     try {
       setIsExporting(true);
       setExportProgress(0);
+      setExportError(null);
       const trimmedBlob = await trimVideo(originalVideo.file, segment.start_time, segment.end_time, (p) => setExportProgress(p));
       const url = URL.createObjectURL(trimmedBlob);
       const a = document.createElement('a');
@@ -58,8 +67,9 @@ const ResultCard: React.FC<ResultCardProps> = ({
       a.download = `VibeStream_Highlight_${index + 1}.mp4`;
       a.click();
       URL.revokeObjectURL(url);
-    } catch (err) {
-      alert("FFmpeg export failed. This feature requires Cross-Origin Isolation headers.");
+    } catch (err: unknown) {
+      const detail = err instanceof Error ? err.message : 'Unexpected FFmpeg error';
+      setExportError(`Clip export failed (${detail}). Cross-Origin Isolation headers (COOP/COEP) may be required.`);
     } finally {
       setIsExporting(false);
     }
@@ -139,9 +149,16 @@ const ResultCard: React.FC<ResultCardProps> = ({
             </div>
           </>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-900">
-             <span className="text-[10px] text-slate-500 uppercase tracking-widest mb-2">Visual Engine Error</span>
-             <p className="text-[9px] text-slate-600 italic px-4 leading-tight">{thumbError || segment.thumbnail_description}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-900 space-y-3">
+             <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Visual Engine Error</span>
+             <p className="text-[10px] text-slate-500 italic px-4 leading-relaxed line-clamp-3">{thumbError || segment.thumbnail_description}</p>
+             <button
+               type="button"
+               onClick={retryThumbnail}
+               className="px-4 py-1.5 rounded-full bg-indigo-500/20 hover:bg-indigo-500 border border-indigo-400/30 text-indigo-300 hover:text-white text-[10px] font-black uppercase tracking-widest transition-all"
+             >
+               Retry Thumbnail
+             </button>
           </div>
         )}
         
@@ -179,6 +196,23 @@ const ResultCard: React.FC<ResultCardProps> = ({
           </div>
         </div>
 
+        {exportError && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-[11px] flex items-start justify-between gap-3"
+          >
+            <span className="leading-relaxed">{exportError}</span>
+            <button
+              type="button"
+              onClick={() => setExportError(null)}
+              aria-label="Dismiss export error"
+              className="text-red-400 hover:text-red-200 font-bold text-xs flex-shrink-0"
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
         <div>
           <h3 className="text-lg lg:text-xl xl:text-2xl font-black text-white mb-2 lg:mb-3 leading-tight tracking-tight uppercase italic">{segment.title}</h3>
           <p className="text-slate-400 text-xs lg:text-sm leading-relaxed font-medium">{segment.reason}</p>
@@ -204,12 +238,12 @@ const ResultCard: React.FC<ResultCardProps> = ({
            <div className="space-y-1.5">
              <div className="flex justify-between items-center text-[8px] lg:text-[9px] font-black text-slate-500 uppercase tracking-wider lg:tracking-widest">
                <span>Audio Intensity</span>
-               <span>{segment.audio_intensity}%</span>
+               <span>{Math.round(clampNumber(segment.audio_intensity, 0, 100))}%</span>
              </div>
              <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
                 <div 
                   className="h-full bg-gradient-to-r from-indigo-500 to-pink-500 transition-all duration-1000" 
-                  style={{ width: `${segment.audio_intensity}%` }}
+                  style={{ width: `${clampNumber(segment.audio_intensity, 0, 100)}%` }}
                 ></div>
              </div>
            </div>

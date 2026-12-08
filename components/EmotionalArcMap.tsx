@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Activity, TrendingUp } from 'lucide-react';
 import { EmotionalArcPoint } from '../types';
+import { computeNormalizedX, clampNumber } from '../services/validation';
 
 interface EmotionalArcMapProps {
   data: EmotionalArcPoint[];
@@ -29,19 +30,21 @@ const EmotionalArcMap: React.FC<EmotionalArcMapProps> = ({ data }) => {
 
   const { pathData, areaPathData, markers } = useMemo(() => {
     if (!data || data.length === 0) return { pathData: "", areaPathData: "", markers: [] };
-    
-    const xMax = width - paddingX * 2;
+
     const yMax = height - paddingY * 2;
-    
+
     const points = data.map((d, i) => {
-      const x = paddingX + (i / (data.length - 1)) * xMax;
-      // intensity_score is 0-10
-      const y = height - paddingY - (d.intensity_score / 10 * yMax);
-      return { x, y, ...d };
+      const x = computeNormalizedX(i, data.length, paddingX, width);
+      const clampedIntensity = clampNumber(d.intensity_score, 0, 10);
+      const y = height - paddingY - (clampedIntensity / 10) * yMax;
+      return { x, y, ...d, intensity_score: clampedIntensity };
     });
 
     const line = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`).join(" ");
-    const area = `${line} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`;
+    const area =
+      points.length > 1
+        ? `${line} L ${points[points.length - 1].x} ${height - paddingY} L ${points[0].x} ${height - paddingY} Z`
+        : "";
 
     return { pathData: line, areaPathData: area, markers: points };
   }, [data]);
@@ -212,8 +215,8 @@ const EmotionalArcMap: React.FC<EmotionalArcMapProps> = ({ data }) => {
             animate={{ opacity: 1, scale: 1 }}
             className="absolute z-50 pointer-events-none bg-slate-900/95 backdrop-blur-xl border border-white/10 p-6 rounded-3xl shadow-3xl min-w-[180px]"
             style={{ 
-              left: `${(markers[hoverIndex].x / width) * 100}%`, 
-              top: `${(markers[hoverIndex].y / height) * 100}%`,
+              left: `${clampNumber((markers[hoverIndex].x / width) * 100, 12, 88)}%`, 
+              top: `${clampNumber((markers[hoverIndex].y / height) * 100, 15, 85)}%`,
               transform: 'translate(-50%, -120%)'
             }}
           >
