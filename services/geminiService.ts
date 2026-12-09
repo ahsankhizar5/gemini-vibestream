@@ -45,8 +45,14 @@ const sanitizeApiKey = (candidate: unknown): string | null => {
   return trimmed;
 };
 
+let sessionRuntimeApiKey: string | null = null;
+
+export const setSessionGeminiApiKey = (key: string | null): void => {
+  sessionRuntimeApiKey = sanitizeApiKey(key);
+};
+
 /**
- * Resolves a valid Gemini API key across Vite (import.meta.env) and defined process.env sources,
+ * Resolves a valid Gemini API key across session BYOK, Vite (import.meta.env), and defined process.env sources,
  * rejecting empty strings and template placeholders.
  */
 export const resolveGeminiApiKey = (overrides?: ApiKeySources): string | null => {
@@ -69,6 +75,7 @@ export const resolveGeminiApiKey = (overrides?: ApiKeySources): string | null =>
     sanitizeApiKey(viteKey) ??
     sanitizeApiKey(envKey) ??
     sanitizeApiKey(fallbackKey) ??
+    (overrides ? null : sessionRuntimeApiKey) ??
     null
   );
 };

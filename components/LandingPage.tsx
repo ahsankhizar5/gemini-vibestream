@@ -1,231 +1,520 @@
-import React, { useEffect } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Play, Sparkles, Zap, TrendingUp, Palette, Brain } from 'lucide-react';
-import { GlassCard } from './GlassCard';
-import { GradientButton } from './GradientButton';
-
-gsap.registerPlugin(ScrollTrigger);
+import React, { useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, CheckCircle2, Film, Layers, Menu, Play, Sparkles, Terminal, X } from "lucide-react";
+import { SAMPLE_ANALYSIS_RESULT } from "../services/sampleData";
 
 interface LandingPageProps {
-  onEnterApp: () => void;
+  onLaunch: () => void;
+  onLoadSample: () => void;
   onShowcase: () => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onEnterApp, onShowcase }) => {
-  useEffect(() => {
-    // Page load animation sequence
-    const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+const PROOF_CARDS = [
+  {
+    tag: "GEMINI MULTIMODAL",
+    title: "Timestamped Hook Scoring",
+    body: "Analyzes vocal energy shifts, visual pacing, and emotional spikes across raw footage with exact timecode windows.",
+  },
+  {
+    tag: "FFMPEG.WASM",
+    title: "In-Browser Video Clipping",
+    body: "Trims and prepares clips locally in WebAssembly so you never pay for a heavy video transcoding server.",
+  },
+  {
+    tag: "IMAGEN 3 BATTLE",
+    title: "A/B/C Thumbnail Concepts",
+    body: "Generates and ranks three distinct thumbnail directions tuned for 9:16 Reels, 16:9 YouTube, or 1:1 feeds.",
+  },
+  {
+    tag: "15 UNIT TESTS",
+    title: "Hardened Validation Pipeline",
+    body: "Enforces MP4/MOV MIME checks, 100 MB size caps, retry backoff, and safe timestamp math before calling APIs.",
+  },
+];
 
-    tl.from('.logo', { 
-      opacity: 0, 
-      scale: 0.8, 
-      duration: 0.6 
-    })
-    .from('.headline', { 
-      opacity: 0, 
-      y: 50, 
-      duration: 0.8 
-    }, '-=0.3')
-    .from('.subhead', { 
-      opacity: 0, 
-      y: 30, 
-      duration: 0.6 
-    }, '-=0.4')
-    .from('.cta-button', { 
-      opacity: 0, 
-      scale: 0.8, 
-      duration: 0.5 
-    }, '-=0.3')
-    .from('.hero-subtitle', { 
-      opacity: 0, 
-      duration: 0.5 
-    }, '-=0.3');
+const PIPELINE_STEPS = [
+  {
+    num: "01",
+    title: "Client-Side Validation & Ingest",
+    detail:
+      "Drop an MP4 or MOV file up to 100 MB (max 5 minutes). VibeStream checks container metadata and duration locally before touching API quota.",
+  },
+  {
+    num: "02",
+    title: "Multimodal Hook & Emotional Arc Scoring",
+    detail:
+      "Gemini scans audio-visual pacing across the full timeline, pinpointing exact start and end timecodes, retention spikes, and platform angles.",
+  },
+  {
+    num: "03",
+    title: "Browser Clipping, Thumbnail Battle & Export",
+    detail:
+      "Inspect A/B/C thumbnail concepts, review your Creator DNA formula, trim clips with FFmpeg.wasm, or export the structured report as JSON.",
+  },
+];
 
-    // Scroll-triggered animations for feature cards
-    gsap.fromTo('.feature-card',
-      { 
-        opacity: 0, 
-        y: 50 
-      },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.6,
-        stagger: 0.15,
-        ease: 'power2.out',
-        scrollTrigger: {
-          trigger: '.features-grid',
-          start: 'top 80%',
-          toggleActions: 'play none none reverse'
-        }
-      }
-    );
+export const LandingPage: React.FC<LandingPageProps> = ({
+  onLaunch,
+  onLoadSample,
+  onShowcase,
+}) => {
+  const [selectedClipIdx, setSelectedClipIdx] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-    return () => {
-      ScrollTrigger.getAll().forEach(trigger => trigger.kill());
-    };
-  }, []);
-
-  const features = [
-    {
-      icon: <TrendingUp className="w-12 h-12 text-accent-cyan" />,
-      title: 'Viral Clip Detection',
-      description: 'AI analyzes emotional peaks and engagement patterns to extract the most shareable moments from your content.'
-    },
-    {
-      icon: <Palette className="w-12 h-12 text-accent-purple" />,
-      title: 'AI Thumbnail Generator',
-      description: 'Powered by Imagen 3, create stunning thumbnails with A/B/C testing and CTR predictions.'
-    },
-    {
-      icon: <Zap className="w-12 h-12 text-accent-pink" />,
-      title: 'Sonic Signature Analysis',
-      description: 'Detect silence, laughter, music drops, and audio cues that drive viewer retention.'
-    },
-    {
-      icon: <Sparkles className="w-12 h-12 text-accent-cyan" />,
-      title: 'Platform DNA Optimization',
-      description: 'Get tailored captions, hashtags, and strategies for TikTok, YouTube, and Instagram.'
-    },
-    {
-      icon: <Brain className="w-12 h-12 text-accent-purple" />,
-      title: 'Creator DNA Analysis',
-      description: 'Uncover your unique content archetype and winning formulas based on AI-powered insights.'
-    },
-    {
-      icon: <Play className="w-12 h-12 text-accent-pink" />,
-      title: 'Powered by Gemini',
-      description: 'Leveraging Google Gemini 2.0 multimodal AI for next-level video intelligence.'
-    }
-  ];
+  const clips = SAMPLE_ANALYSIS_RESULT.viral_clips;
+  const activeClip = clips[selectedClipIdx] || clips[0];
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      {/* Animated Background */}
-      <div className="fixed inset-0 z-0">
-        <div className="gradient-orb" style={{ top: '10%', left: '10%' }} />
-        <div className="gradient-orb" style={{ bottom: '20%', right: '15%', background: 'radial-gradient(circle, rgba(0, 245, 255, 0.2) 0%, transparent 70%)' }} />
-        <div className="gradient-orb" style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', background: 'radial-gradient(circle, rgba(181, 55, 242, 0.15) 0%, transparent 70%)', width: '800px', height: '800px' }} />
-        <div className="grid-background absolute inset-0" />
-        <div className="noise-overlay" />
-      </div>
+    <div className="min-h-screen bg-slateRoom text-filmInk">
+      <header className="sticky top-0 z-40 border-b border-slateRoom-border bg-slateRoom/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="font-display text-lg font-extrabold tracking-[0.06em] text-kodak transition-opacity hover:opacity-85"
+          >
+            VIBESTREAM
+          </button>
 
-      {/* Content */}
-      <div className="relative z-10">
-        {/* Hero Section */}
-        <section className="hero-section">
-          <div className="hero-content">
-            <div className="logo mb-8">
-              <div className="flex items-center justify-center gap-3">
-                <div className="w-12 h-12 rounded-full bg-gradient-primary flex items-center justify-center">
-                  <Sparkles className="w-6 h-6 text-white" />
-                </div>
-                <span className="text-3xl font-bold text-white" style={{fontFamily: 'var(--font-display)'}}>
-                  VIBESTREAM
-                </span>
-              </div>
-            </div>
+          <nav className="hidden items-center gap-7 text-sm text-filmInk-muted md:flex" aria-label="Main navigation">
+            <a href="#cutroom" className="transition-colors hover:text-filmInk">
+              Cutroom
+            </a>
+            <a href="#pipeline" className="transition-colors hover:text-filmInk">
+              Pipeline
+            </a>
+            <button
+              type="button"
+              onClick={onShowcase}
+              className="transition-colors hover:text-filmInk"
+            >
+              Creator DNA
+            </button>
+            <a
+              href="https://github.com/ahsankhizar5/gemini-vibestream"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-filmInk"
+            >
+              GitHub
+            </a>
+          </nav>
 
-            {/* Spline 3D Interactive Model */}
-            <div className="mb-12 w-full flex justify-center">
-              <iframe 
-                src='https://my.spline.design/untitled-645f3da4-01cc-4ce7-b99f-06a003dd10ad/' 
-                frameBorder='0' 
-                width='100%' 
-                height='600px'
-                className="rounded-3xl shadow-2xl"
-                style={{ maxWidth: '900px', border: 'none', display: 'block', margin: '0 auto' }}
-                title="Interactive 3D Model"
-                allowFullScreen
-              />
-            </div>
+          <div className="hidden items-center gap-3 md:flex">
+            <button
+              type="button"
+              onClick={onLaunch}
+              className="rounded-md bg-kodak px-5 py-2 text-xs font-bold text-slateRoom transition-colors hover:bg-kodak-hover active:scale-[0.98]"
+            >
+              Launch Desk
+            </button>
+          </div>
 
-            <h1 className="headline hero-headline gradient-text mb-6" style={{textShadow: '0 0 80px rgba(181, 55, 242, 0.5)'}}>
-              TURN RAW FOOTAGE INTO VIRAL GOLD
-            </h1>
+          <button
+            type="button"
+            onClick={() => setMobileOpen((open) => !open)}
+            aria-label={mobileOpen ? "Close menu" : "Open menu"}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slateRoom-border bg-slateRoom-card text-filmInk md:hidden"
+          >
+            {mobileOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
+        </div>
 
-            <p className="subhead text-2xl mb-12 max-w-3xl mx-auto" style={{lineHeight: 'var(--leading-relaxed)', color: 'rgba(255, 255, 255, 0.7)', textShadow: '0 2px 20px rgba(0, 0, 0, 0.5)'}}>
-              AI-Powered Content Strategist for Creators
-            </p>
-
-            <div className="cta-button flex flex-col sm:flex-row items-center justify-center gap-4">
-              <GradientButton onClick={onEnterApp} className="text-xl px-12 py-5 pulse">
-                <Sparkles className="w-6 h-6" />
-                <span>Analyze Your First Video</span>
-              </GradientButton>
-              
-              <button 
-                onClick={onShowcase}
-                className="text-base px-8 py-4 glass-panel border border-white/20 hover:border-indigo-500/50 rounded-2xl text-white font-bold transition-all hover:scale-105 flex items-center gap-3"
+        {mobileOpen && (
+          <div className="border-t border-slateRoom-border bg-slateRoom-card px-4 pb-5 pt-3 md:hidden">
+            <div className="flex flex-col gap-3 text-sm">
+              <a href="#cutroom" onClick={() => setMobileOpen(false)} className="py-1.5 text-filmInk">
+                Cutroom
+              </a>
+              <a href="#pipeline" onClick={() => setMobileOpen(false)} className="py-1.5 text-filmInk">
+                Pipeline
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onShowcase();
+                }}
+                className="py-1.5 text-left text-filmInk"
               >
-                <TrendingUp className="w-5 h-5" />
-                <span>View Viral Showcase</span>
+                Creator DNA
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onLaunch();
+                }}
+                className="mt-2 rounded-md bg-kodak px-4 py-2.5 text-center text-xs font-bold text-slateRoom"
+              >
+                Launch Desk
               </button>
             </div>
+          </div>
+        )}
+      </header>
 
-            <p className="hero-subtitle text-sm text-text-muted mt-6">
-              Powered by Google Gemini 2.0 & Imagen 3 • Free Forever
-            </p>
+      <main>
+        <section id="cutroom" className="film-grain pb-20 pt-16 sm:pb-24 sm:pt-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto max-w-4xl text-center"
+            >
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-kodak">
+                REEL 01 &middot; GEMINI MULTIMODAL CUTROOM &middot; FFMPEG.WASM
+              </p>
+
+              <h1 className="mt-5 font-display text-4xl font-bold leading-[1.04] tracking-tight text-filmInk sm:text-6xl lg:text-[64px]">
+                Find the 30-second clip hiding inside your raw footage.
+              </h1>
+
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-filmInk-muted sm:text-lg">
+                A browser-native editing desk powered by Gemini multimodal analysis and FFmpeg WebAssembly. Drop in an MP4 or load our sample reel to inspect timestamped viral clips, emotional retention curves, and A/B/C thumbnail directions.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={onLaunch}
+                  className="inline-flex items-center gap-2 rounded-md bg-kodak px-6 py-3.5 text-sm font-bold text-slateRoom transition-colors hover:bg-kodak-hover active:scale-[0.98]"
+                >
+                  Open Studio Workbench
+                  <ArrowRight size={16} />
+                </button>
+                <button
+                  type="button"
+                  onClick={onLoadSample}
+                  className="inline-flex items-center gap-2 rounded-md border border-slateRoom-borderStrong bg-slateRoom-card px-6 py-3.5 text-sm font-semibold text-filmInk transition-colors hover:border-kodak hover:text-kodak active:scale-[0.98]"
+                >
+                  <Play size={15} />
+                  Load Sample Reel
+                </button>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.52, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+              className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3"
+            >
+              {clips.map((clip, idx) => {
+                const active = idx === selectedClipIdx;
+                return (
+                  <button
+                    key={clip.title}
+                    type="button"
+                    onClick={() => setSelectedClipIdx(idx)}
+                    className={`rounded-xl border p-5 text-left transition-colors ${
+                      active
+                        ? "border-kodak bg-slateRoom-elevated"
+                        : "border-slateRoom-border bg-slateRoom-card hover:border-slateRoom-borderStrong"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className="text-kodak">
+                        TC {clip.start_time} - {clip.end_time}
+                      </span>
+                      <span className="rounded bg-kodak-soft px-2 py-0.5 text-kodak">
+                        {clip.virality_score}/100
+                      </span>
+                    </div>
+                    <h2 className="mt-3 font-display text-lg font-bold text-filmInk">
+                      {clip.title}
+                    </h2>
+                    <p className="mt-2 text-xs leading-relaxed text-filmInk-muted">
+                      {clip.reason}
+                    </p>
+                  </button>
+                );
+              })}
+            </motion.div>
+
+            <div className="mt-5 rounded-xl border border-slateRoom-border bg-slateRoom-card p-5">
+              <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div>
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-kodak">
+                    Active Contact Sheet &middot; Audio Intensity {activeClip.audio_intensity}/100
+                  </span>
+                  <p className="mt-1 text-sm text-filmInk">
+                    <strong>Audio Cue:</strong> {activeClip.audio_reasoning}
+                  </p>
+                  <p className="mt-1 text-xs text-filmInk-muted">
+                    <strong>Thumbnail Direction:</strong> {activeClip.thumbnail_description}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLoadSample}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-kodak/50 bg-kodak-soft px-4 py-2 font-mono text-xs font-semibold text-kodak transition-colors hover:bg-kodak hover:text-slateRoom"
+                >
+                  Inspect Full Report
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Features Section */}
-        <section className="py-20 relative">
-          <div className="max-w-7xl mx-auto px-8">
-            <h2 className="section-title gradient-text text-center mb-4">
-              EVERYTHING YOU NEED TO GO VIRAL
-            </h2>
-            <p className="body-text text-center mb-16 max-w-2xl mx-auto">
-              VibeStream combines cutting-edge AI with creator-first design to transform your content strategy in minutes.
-            </p>
-
-            <div className="features-grid">
-              {features.map((feature, index) => (
-                <GlassCard key={index} className="feature-card">
-                  <div className="relative z-10">
-                    <div className="mb-4">
-                      {feature.icon}
-                    </div>
-                    <h3 className="text-2xl font-bold text-white mb-3" style={{fontFamily: 'var(--font-display)'}}>
-                      {feature.title}
-                    </h3>
-                    <p className="body-text">
-                      {feature.description}
-                    </p>
-                  </div>
-                </GlassCard>
+        <section className="border-t border-slateRoom-border bg-slateRoom-card/40 py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {PROOF_CARDS.map((card) => (
+                <div key={card.tag} className="cinema-card cinema-card-hover p-5">
+                  <span className="font-mono text-[11px] font-semibold tracking-wider text-kodak">
+                    {card.tag}
+                  </span>
+                  <h2 className="mt-2.5 font-display text-lg font-bold text-filmInk">
+                    {card.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-filmInk-muted">
+                    {card.body}
+                  </p>
+                </div>
               ))}
             </div>
+          </div>
+        </section>
 
-            <div className="text-center mt-16">
-              <GradientButton onClick={onEnterApp} className="text-lg px-10 py-4">
-                <span>Get Started Now</span>
-              </GradientButton>
+        <section id="pipeline" className="border-t border-slateRoom-border py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs uppercase tracking-widest text-kodak">
+                Editing Pipeline
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-filmInk sm:text-4xl">
+                Three steps from raw MP4 to ranked vertical clips.
+              </h2>
+              <p className="mt-3 text-base text-filmInk-muted">
+                Every stage runs cleanly inside the browser with zero server-side video storage.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {PIPELINE_STEPS.map((step) => (
+                <div key={step.num} className="cinema-card p-6">
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-kodak-soft font-mono text-xs font-bold text-kodak">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-4 font-display text-xl font-bold text-filmInk">
+                    {step.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-filmInk-muted">
+                    {step.detail}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="py-8 border-t border-glass-border">
-          <div className="max-w-7xl mx-auto px-8 text-center">
-            <div className="flex items-center justify-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-white" />
+        <section className="border-t border-slateRoom-border bg-slateRoom-card/40 py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs uppercase tracking-widest text-kodak">
+                Open-Source Access
+              </p>
+              <h2 className="mt-2 font-display text-3xl font-bold text-filmInk sm:text-4xl">
+                Test with sample footage or plug in your Gemini key.
+              </h2>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <div className="cinema-card flex flex-col justify-between border-kodak/60 p-6">
+                <div>
+                  <span className="font-mono text-[11px] font-semibold text-kodak">
+                    INSTANT DEMO
+                  </span>
+                  <h3 className="mt-2 font-display text-2xl font-bold text-filmInk">
+                    Interactive Sample Reel
+                  </h3>
+                  <p className="mt-2.5 text-sm text-filmInk-muted">
+                    Inspect real viral clip cards, emotional arc telemetry, Creator DNA, and JSON export right away with zero API setup.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLoadSample}
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-kodak px-4 py-2.5 text-xs font-bold text-slateRoom transition-colors hover:bg-kodak-hover"
+                >
+                  <Film size={14} />
+                  Load Sample Reel
+                </button>
               </div>
-              <span className="text-lg font-bold text-white" style={{fontFamily: 'var(--font-display)'}}>
+
+              <div className="cinema-card flex flex-col justify-between p-6">
+                <div>
+                  <span className="font-mono text-[11px] font-semibold text-filmInk-muted">
+                    LIVE FOOTAGE
+                  </span>
+                  <h3 className="mt-2 font-display text-2xl font-bold text-filmInk">
+                    Bring Your Own Gemini Key
+                  </h3>
+                  <p className="mt-2.5 text-sm text-filmInk-muted">
+                    Enter your Google AI Studio key directly in the Workbench session memory to analyze your own MP4 or MOV files.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onLaunch}
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md border border-slateRoom-borderStrong bg-slateRoom px-4 py-2.5 text-xs font-semibold text-filmInk transition-colors hover:border-kodak hover:text-kodak"
+                >
+                  <Sparkles size={14} />
+                  Open Workbench
+                </button>
+              </div>
+
+              <div className="cinema-card flex flex-col justify-between p-6">
+                <div>
+                  <span className="font-mono text-[11px] font-semibold text-filmInk-muted">
+                    MIT LICENSE
+                  </span>
+                  <h3 className="mt-2 font-display text-2xl font-bold text-filmInk">
+                    Self-Hosted Vite + React 19
+                  </h3>
+                  <p className="mt-2.5 text-sm text-filmInk-muted">
+                    Clone the repo, run all 15 Node unit tests, and deploy a static production build to Vercel in under a minute.
+                  </p>
+                </div>
+                <a
+                  href="https://github.com/ahsankhizar5/gemini-vibestream"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md border border-slateRoom-borderStrong bg-slateRoom px-4 py-2.5 text-xs font-semibold text-filmInk transition-colors hover:border-kodak hover:text-kodak"
+                >
+                  <Terminal size={14} />
+                  Inspect Source on GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-slateRoom-border bg-slateRoom py-12">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <span className="font-display text-base font-extrabold tracking-[0.06em] text-kodak">
                 VIBESTREAM
               </span>
+              <p className="mt-3 text-xs leading-relaxed text-filmInk-muted">
+                Open-source browser video intelligence workbench built with React 19, TypeScript, Gemini multimodal API, and FFmpeg.wasm.
+              </p>
             </div>
-            <p className="text-sm text-text-muted">
-              Built for Google Gemini API Developer Competition 2025
-            </p>
-            <p className="text-xs text-text-muted mt-2">
-              Transforming content creation with AI • Made with ❤️ by creators, for creators
-            </p>
+            <div>
+              <h4 className="font-mono text-[11px] uppercase tracking-wider text-filmInk-subtle">
+                Studio
+              </h4>
+              <ul className="mt-3 space-y-2 text-xs text-filmInk-muted">
+                <li>
+                  <button type="button" onClick={onLaunch} className="hover:text-kodak">
+                    Open Workbench
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={onLoadSample} className="hover:text-kodak">
+                    Sample Creator Reel
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={onShowcase} className="hover:text-kodak">
+                    Creator DNA Showcase
+                  </button>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-mono text-[11px] uppercase tracking-wider text-filmInk-subtle">
+                Engineering
+              </h4>
+              <ul className="mt-3 space-y-2 text-xs text-filmInk-muted">
+                <li>
+                  <a
+                    href="https://github.com/ahsankhizar5/gemini-vibestream"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    GitHub Repository
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/ahsankhizar5/gemini-vibestream/blob/main/DOCUMENTATION.md"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    Technical Docs
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/ahsankhizar5/gemini-vibestream/issues"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    Report an Issue
+                  </a>
+                </li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-mono text-[11px] uppercase tracking-wider text-filmInk-subtle">
+                Author &amp; License
+              </h4>
+              <ul className="mt-3 space-y-2 text-xs text-filmInk-muted">
+                <li>
+                  <a
+                    href="https://ahsankhizar.me"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    ahsankhizar.me
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://www.linkedin.com/in/ahsankhizar5/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    LinkedIn
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/ahsankhizar5/gemini-vibestream/blob/main/LICENSE"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-kodak"
+                  >
+                    MIT License
+                  </a>
+                </li>
+              </ul>
+            </div>
           </div>
-        </footer>
-      </div>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slateRoom-border pt-6 text-xs text-filmInk-subtle">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2 size={13} className="text-kodak" />
+              Built by Ahsan Khizar. Zero server-side footage storage.
+            </span>
+            <span className="inline-flex items-center gap-1.5 font-mono">
+              <Layers size={13} />
+              React 19 &middot; Vite 6 &middot; FFmpeg.wasm
+            </span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
